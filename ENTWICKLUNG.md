@@ -5583,3 +5583,27 @@ Konten, 1871 Einträge, 18 Notizen, Integrität ok). Rückkehrpunkt `vor-zeichne
 Danach IPv4+IPv6 200, Cache 463 überall, neue Funktion im ausgelieferten Skript, Protokoll ohne Fehler, Zweitanlage
 Probestart ok, Datenbank 62/62, keine Zeile verändert. Volle Suite danach (Kopie 05:30): **306/306 grün** (07:14);
 übersprungen nur die Hilfstests ohne eigenen Server bzw. alten Codestand. Kontrolle 06:23: gesund, kein Neustart, Abholung 06:10 da.
+
+## Wartung: minimatch 11.0.10 (02.12.2026)
+
+Die Morgenkontrolle meldete „Wartung VPS: npm: 1 Lücke (1 hoch)". Wieder `minimatch` über `archiver` 8 → `readdir-glob`
+3 und unseren `overrides`-Eintrag, diesmal in 11.0.3 selbst: GHSA-cf2h-pxjq-68xw (hoch, quadratische Übersetzungszeit
+langer Platzhalter-Muster), GHSA-c859-jr93-m5j4 und GHSA-hqmv-qgp3-jx75 (mittel, `escape()` bzw. Musterspeicher), alle
+am 01.12. abends veröffentlicht. Erreichbar war auch das nicht (kein `.glob()`/`.directory()`). Der Eintrag verlangt
+jetzt `^11.0.10`; im Lockfile ändern sich nur `minimatch` und `@isaacs/nonrecursive-glob-match`.
+**Zur Notiz vom 31.10.:** `readdir-glob` 4.0.0 verlangt inzwischen selbst `minimatch ^11`, aber `archiver` 8.0.0 hängt
+noch an `readdir-glob ^3.0.0` — der Eintrag bleibt, bis `archiver` nachzieht.
+
+Die Zweitanlage hatte dieselbe Fassung; `deploy.sh` zieht sie mit (`package.json` + Lockfile, `npm install`). Die
+Morgenkontrolle prüft `npm audit` nur auf dem VPS — solange jeder Deploy beide gleich nachzieht, reicht das.
+
+Nebenbei: Ein am Deploy-Tag auf Prod angelegtes Projekt trägt ein gewöhnliches Wort im Namen, das zwei Tests benutzten;
+`keine-echten-namen-prodklon` schlug an → beide Fundstellen umschrieben (`cc10d68`), nicht in die Ausnahmeliste.
+
+**Deploy (02.12.2026, 20:30, `cc10d68`, kein Cache-Wechsel).** Suite auf der Kopie von 18:44: 305/306, das eine Rot war
+der Namens-Wächter oben (danach grün, ebenso die beiden umschriebenen Tests); alle 21 Prod-Klon-Tests gelaufen,
+übersprungen nur die Vergleichstests mit altem Codestand. Sicherung `arbeitsdoku_backup_20261202-202936.adbk` (dreifach,
+gleiche Prüfsumme, Rückspielprobe: 12/13 Konten, 1925 Einträge, 16 Notizen, 6 Profilbilder, Integrität ok). Rückkehrpunkt
+`vor-minimatch2-deploy` (= `8269669`). Danach: IPv4+IPv6 200, Cache 463, `npm audit --omit=dev` 0 auf VPS und
+Zweitanlage (beide 11.0.10), Wartungsstand leer, Protokoll ohne Fehler, Zweitanlage Probestart ok. Datenbank 62/62
+Tabellen, geändert nur `mcp_zugriffe`/`api_schluessel` (Hermes-Abrufe).
