@@ -48,7 +48,7 @@ const detailText = (p, id) => p.evaluate(id => { const d = document.querySelecto
     // Puffer: Frist in 30 AT, Rest 20 AT → grün (ratio 0.67), goalPct=100, „10 AT Luft"
     const puffer = await P({ name:'Puffer', due_date:dueInWorkdays(30), milestones:[{title:'A',est_days:10},{title:'B',est_days:10}] });
     // knapp: Frist in 20 AT, Rest 18 AT (ratio 0.9) → orange
-    const knapp  = await P({ name:'Knapp', due_date:dueInWorkdays(20), milestones:[{title:'A',est_days:18}] });
+    const knapp  = await P({ name:'Eng', due_date:dueInWorkdays(20), milestones:[{title:'A',est_days:18}] });
     // überfällig ohne Ziele → rotes Badge, KEIN Balken/Marker
     const odNoMs = await P({ name:'Overdue', due_date:iso(-4) });
     ok('Setup', !!(behind && puffer && knapp && odNoMs));

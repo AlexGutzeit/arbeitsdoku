@@ -519,7 +519,7 @@ function req(m, p, t, b) {
             && ende('3250616411265', '3250616411241') === 0;
       }));
 
-    console.log('\n── Knapp verfehlte Artikelnummer wird benannt ──');
+    console.log('\n── Gerade so verfehlte Artikelnummer wird benannt ──');
     const knapp = await seite.evaluate(() => {
       const z = new Map([
         ['D23232512002001', { n: 4, format: 'data_matrix' }],
