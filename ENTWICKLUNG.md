@@ -5639,3 +5639,17 @@ Sicherung `arbeitsdoku_backup_20261214-141848.adbk` (dreifach, gleiche Prüfsumm
 Danach: IPv4+IPv6 200, Cache 464 in `sw.js`, `index.html` (21) und `gast.html` (6), Kachel im ausgelieferten Skript,
 Protokoll ohne Fehler, Zweitanlage Probestart ok. Datenbank 62/62 Tabellen, geändert nur
 `mcp_zugriffe`/`api_schluessel` (Hermes-Abrufe).
+
+## Test: Rollenänderung im Audit-Log (14.12.2026)
+
+**Anlass (Frage von Alex, 05.12.):** Wird protokolliert, wenn jemand eine andere Rolle bekommt? Ja — `user_update`
+mit „Rolle: alt → neu“, über die Feldliste `USER_AUDIT_FIELDS` in `routes/users.js`. Geprüft hat das aber kein Test:
+`user-role-guard` sichert nur, *wer* welche Rolle vergeben darf, `planning-audit` nur die Planungsrechte. Fiele die
+Rolle bei einem Umbau aus der Liste, bliebe die Suite grün und Rollenwechsel wären nicht mehr nachzulesen.
+
+**Test:** `tests/rollen-audit.js` (16, nur API). Fünf Wechsel durch Admin und Chef, je eine Zeile am richtigen Konto
+mit Urheber und Zeitpunkt; die Rolle im Anlege-Eintrag; der CSV-Export. Gegenrichtung: Namensänderung oder
+unverändertes Speichern erzeugt keine Rollen-Zeile, abgelehnte Versuche (Chef vergibt Admin, unbekannte Rolle,
+letzter Admin stuft sich herab) erzeugen gar keinen Eintrag. Gegenprobe ohne die Zeile `role` in der Feldliste:
+8 von 16 rot. An der App nichts geändert, kein Deploy nötig. Nebenbei nachgesehen: Die Rolle wird nur an dieser
+einen Stelle geschrieben (`PUT /api/users/:id`).
