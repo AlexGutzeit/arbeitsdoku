@@ -5625,3 +5625,17 @@ gesamt“ — dieselbe Rechnung, nur mit + 0. Geändert ist allein die Anzeigebe
 Stunden buchen — am Tag danach muss der Stand „heute + dieser Tag“ sein und sich vom Zeitraum unterscheiden.
 Gegenprobe auf dem alten Stand: 7 von 12 rot. Im ersten Entwurf war eine Prüfung alt wie neu grün, weil sie
 „nicht vorhanden“ mit „nicht vorhanden“ verglich — jetzt verlangt sie einen Wert. Cache 464.
+
+**Zeitfalle nebenbei (`1a34c2c`):** `browser-absences` nahm fest „die Woche in 14 Tagen“. Am 14.12. ist das die Woche
+mit Neujahr — Soll 32 statt 40 Stunden, zwei Prüfungen rot, die App rechnete richtig. Der Test fragt jetzt die
+Feiertage ab und rückt wochenweise weiter, bis Montag bis Freitag frei von Feiertagen sind und im selben Jahr liegen.
+
+**Deploy (14.12.2026, 14:19, `1a34c2c`, Cache 463 → 464).** Suite auf der Kopie von 10:25: 306/307, das eine Rot war
+die Zeitfalle oben (danach 25/25). Auf frischer Kopie von 14:03 wiederholt: alle 21 Prod-Klon-Tests, der neue
+Kachel-Test, `browser-absences` und `browser-smoke` grün; übersprungen nur die Vergleichstests mit altem Codestand.
+Probe an der Kopie: Das betroffene Konto zeigt den Stand, ein Konto mit Startwert weiter „Gesamt (inkl. Start)“.
+Sicherung `arbeitsdoku_backup_20261214-141848.adbk` (dreifach, gleiche Prüfsumme, Rückspielprobe: 12/13 Konten,
+1996 Einträge, 18 Notizen, 6 Profilbilder, Integrität ok). Rückkehrpunkt `vor-statistik-kachel-deploy` (= `cc10d68`).
+Danach: IPv4+IPv6 200, Cache 464 in `sw.js`, `index.html` (21) und `gast.html` (6), Kachel im ausgelieferten Skript,
+Protokoll ohne Fehler, Zweitanlage Probestart ok. Datenbank 62/62 Tabellen, geändert nur
+`mcp_zugriffe`/`api_schluessel` (Hermes-Abrufe).
