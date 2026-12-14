@@ -22,11 +22,21 @@ function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padSta
 const _base = new Date(); _base.setDate(_base.getDate() + 14);
 _base.setDate(_base.getDate() - ((_base.getDay() + 6) % 7)); // auf Montag dieser Woche zurück
 const _dayAt = (off) => { const d = new Date(_base); d.setDate(d.getDate() + off); return ymd(d); };
-const MON = _dayAt(0); // Montag
-const TUE = _dayAt(1);
-const FRI = _dayAt(4);
-const WEEK_FROM = MON, WEEK_TO = FRI;
-const YEAR = MON.slice(0, 4);
+let MON, TUE, FRI, WEEK_FROM, WEEK_TO, YEAR;
+const _woche = () => { MON = _dayAt(0); TUE = _dayAt(1); FRI = _dayAt(4); WEEK_FROM = MON; WEEK_TO = FRI; YEAR = MON.slice(0, 4); };
+_woche();
+// Zeitfalle (14.12.2026): „zwei Wochen voraus" war die Woche mit Neujahr — Soll 32 statt 40, fünf Prüfungen rot,
+// ohne Fehler in der App. Darum eine Woche OHNE Feiertag suchen, die auch nicht über den Jahreswechsel reicht
+// (die Urlaubstage werden je Kalenderjahr gezählt). Die Feiertage kommen aus der Datenbank, gegen die der Test läuft.
+async function wocheOhneFeiertag(page) {
+  for (let i = 0; i < 8; i++) {
+    const d = await apiGet(page, `/api/absences?type=feiertag&from=${MON}&to=${FRI}`);
+    const frei = (d.absences || []).filter(a => a.status === 'active');
+    if (frei.length === 0 && FRI.slice(0, 4) === YEAR) return true;
+    _base.setDate(_base.getDate() + 7); _woche();
+  }
+  return false;
+}
 
 let pass = 0, fail = 0; const fails = [];
 function check(name, cond, detail) {
@@ -183,6 +193,9 @@ async function startAbsenceDelete(page, label) {
   await page.evaluate(() => { window.location.hash = '#/absences'; });
   await page.waitForSelector('#absence-new-btn', { timeout: 8000 });
   const uid = await page.evaluate(() => S.user.id);
+
+  check('Testwoche ohne Feiertag gefunden', await wocheOhneFeiertag(page), 'ab ' + MON);
+  console.log('  Testwoche: ' + MON + ' bis ' + FRI);
 
   console.log('\n--- Ausgangslage ---');
   check('Soll Woche = 40h (5×8)', (await weekSoll(page, uid)) === 40, 'ist ' + await weekSoll(page, uid));
