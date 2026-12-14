@@ -425,6 +425,12 @@ Krank, Urlaub, Freizeitausgleich, Sonderurlaub, Feiertag, Berufsschule, Innung. 
 
 Soll-/Ist-Stunden und Überstunden je Zeitraum und Mitarbeiter, mit Diagrammen.
 
+**Kacheln oben:** Ist, Soll, **Zeitraum +/-** (nur der gewählte Tag, die Woche, der Monat …) und daneben **immer der
+aufgelaufene Überstundenstand** — vom ersten Tag bis zum Ende des gewählten Zeitraums. Wer Überstunden mitgebracht
+hat (Start-Überstunden in der Benutzerverwaltung), liest dort **„Gesamt (inkl. Start)“**; wer bei null angefangen
+hat, **„Überstunden gesamt“**. Die Rechnung ist dieselbe, nur mit + 0. Wurde etwas ausgezahlt, steht zusätzlich
+„davon ausgezahlt“ dabei.
+
 **Gearbeitete Tage (für die Spesen):** Eine Karte zeigt die **Arbeitstage** im Zeitraum, darunter je Mitarbeiter
 eine aufklappbare Zeile *„18 Arbeitstage · mehr als 8 Std.: 12 · bis 8 Std.: 6“* — aufgeklappt jeder Tag mit
 Wochentag, Beginn – Ende, Anwesenheit, gearbeiteten Stunden und der Spesen-Einordnung.

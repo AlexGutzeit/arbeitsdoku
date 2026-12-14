@@ -38,7 +38,7 @@ Zwei Ausnahmen von „nichts vorbereiten":
 
 <!-- TESTLISTE:START — erzeugt von scripts/generate-test-index.js, nicht von Hand ändern -->
 
-**306 Tests.** Die Beschreibung ist jeweils die erste Kommentarzeile der Datei.
+**307 Tests.** Die Beschreibung ist jeweils die erste Kommentarzeile der Datei.
 
 | Test | prüft |
 |---|---|
@@ -298,6 +298,7 @@ Zwei Ausnahmen von „nichts vorbereiten":
 | `sitzung-widerruf.js` | Passwort gewechselt — und der Mitleser ist wirklich draußen? Auch aus dem Live-Kanal? |
 | `sitzung-zwischenspeicher-ui.js` | Anmelde-Schleife durch den Browser-Zwischenspeicher (Alex, 01.10.2026). |
 | `sse-live-schutz-ui.js` | Zwei-BROWSER-Test (echtes SSE): Was passiert bei mir, wenn ein KOLLEGE in seinem eigenen Browser |
+| `statistik-gesamt-kachel-ui.js` | Statistik: Die Kachel mit dem Überstundenstand steht IMMER da (Alex, 14.12.2026). |
 | `stunden-vorher-nachher.js` | BEWEIS: Die ausgewiesenen Stunden und Überstunden ändern sich durch die Zusammenlegung der |
 | `sw-aktualisieren-ui.js` | „Jetzt aktualisieren" — der Weg auf eine neue Fassung, einmal wirklich durchgespielt. |
 | `targets-date-guard.js` | API-Test: Soll-Stunden-Routen validieren valid_from (Nachzug zu B4, gleiche Lösung wie beim Urlaubsanspruch). |

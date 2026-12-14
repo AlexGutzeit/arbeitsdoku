@@ -5607,3 +5607,21 @@ gleiche Prüfsumme, Rückspielprobe: 12/13 Konten, 1925 Einträge, 16 Notizen, 6
 `vor-minimatch2-deploy` (= `8269669`). Danach: IPv4+IPv6 200, Cache 463, `npm audit --omit=dev` 0 auf VPS und
 Zweitanlage (beide 11.0.10), Wartungsstand leer, Protokoll ohne Fehler, Zweitanlage Probestart ok. Datenbank 62/62
 Tabellen, geändert nur `mcp_zugriffe`/`api_schluessel` (Hermes-Abrufe).
+
+## Statistik: Überstundenstand steht immer da (14.12.2026)
+
+**Befund (Alex):** Bei einem Mitarbeiter fehlte in der Statistik die Kachel „Gesamt“, bei allen anderen stand sie.
+Kein Datenfehler: Die Oberfläche zeigte die Kachel nur, wenn Start-Überstunden hinterlegt oder schon Überstunden
+ausgezahlt waren (`c.start_overtime || c.ausgezahlt`, so seit dem ersten Commit). Wer beim Umstieg einen Stand
+mitgebracht hatte, sah sie; wer später bei null anfing, nicht. Der Server rechnet `ueber_gesamt` für jeden — in
+Tag/Woche/Monat war der aufgelaufene Stand für diese Leute bloß nirgends zu lesen, denn „Zeitraum +/-“ ist dort
+etwas anderes. Die Tabelle „Pro Mitarbeiter“ und die Kachel im Zeitnachweis zeigten ihn schon immer.
+
+**Regel jetzt:** Kachel immer (`#stats-gesamt-karte`). Mit Startwert „Gesamt (inkl. Start)“, ohne „Überstunden
+gesamt“ — dieselbe Rechnung, nur mit + 0. Geändert ist allein die Anzeigebedingung in
+`public/js/app-7-stats-pdf.js`; am Server nichts.
+
+**Test:** `tests/statistik-gesamt-kachel-ui.js` (12). Vom Wochentag unabhängig gebaut: heute anfangen, heute 10
+Stunden buchen — am Tag danach muss der Stand „heute + dieser Tag“ sein und sich vom Zeitraum unterscheiden.
+Gegenprobe auf dem alten Stand: 7 von 12 rot. Im ersten Entwurf war eine Prüfung alt wie neu grün, weil sie
+„nicht vorhanden“ mit „nicht vorhanden“ verglich — jetzt verlangt sie einen Wert. Cache 464.

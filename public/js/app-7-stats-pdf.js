@@ -343,10 +343,13 @@ async function renderStatisticsContent() {
           <div class="value">-${fmtH(c.ausgezahlt)}</div>
           <div class="label">davon ausgezahlt</div>
         </div>` : ''}
-        ${(c.start_overtime || c.ausgezahlt) ? `<div class="summary-card ${c.ueber_gesamt >= 0 ? 'positive' : 'negative'}">
+        <!-- Der Stand steht IMMER da (14.12.2026). Frueher nur mit Startwert oder Auszahlung — wer bei null
+             angefangen hatte, sah seinen aufgelaufenen Stand in Tag/Woche/Monat nirgends. Ohne Startwert ist
+             es dieselbe Rechnung mit + 0; nur der Zusatz "inkl. Start" faellt dann weg. -->
+        <div class="summary-card ${c.ueber_gesamt >= 0 ? 'positive' : 'negative'}" id="stats-gesamt-karte">
           <div class="value">${c.ueber_gesamt >= 0 ? '+' : ''}${fmtH(c.ueber_gesamt)}</div>
           <div class="label">${c.start_overtime ? 'Gesamt (inkl. Start)' : 'Überstunden gesamt'}</div>
-        </div>` : ''}
+        </div>
         ${c.arbeitstage ? `<div class="summary-card" id="stats-arbeitstage-karte">
           <div class="value">${c.arbeitstage.anzahl}</div>
           <div class="label">Arbeitstage</div>
