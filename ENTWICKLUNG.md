@@ -5653,3 +5653,27 @@ unverändertes Speichern erzeugt keine Rollen-Zeile, abgelehnte Versuche (Chef v
 letzter Admin stuft sich herab) erzeugen gar keinen Eintrag. Gegenprobe ohne die Zeile `role` in der Feldliste:
 8 von 16 rot. An der App nichts geändert, kein Deploy nötig. Nebenbei nachgesehen: Die Rolle wird nur an dieser
 einen Stelle geschrieben (`PUT /api/users/:id`).
+
+## Wartung: semver 7.8.6 (17.12.2026)
+
+Die Morgenkontrolle meldete am 16.12. „Wartung VPS: npm: 1 Lücke (1 mittel)": `semver` 7.0.0 – 7.8.5,
+GHSA-rfgr-cjwv-66j6 (mittel, sehr lange Laufzeit des regulären Ausdrucks beim Lesen von Versionsbereichen). Das Paket
+kommt über `jsonwebtoken` 9 und `sharp` 0.35 herein. Erreichbar war es nicht: Beide vergleichen damit nur die eigene
+Node- bzw. libvips-Fassung mit festen Bereichen aus dem eigenen Paket; ein Bereich aus einer Anfrage kommt dort nie an.
+`npm audit fix --omit=dev` hebt im Lockfile allein `semver` 7.8.5 → 7.8.6 (`9c07173`); `package.json` bleibt, wie sie
+ist. Achtung beim Nachmachen: `--omit=dev` räumt lokal die Entwicklungspakete aus — danach `npm ci`, sonst fehlt der
+Suite der Browser.
+
+Am selben Abend, vor dem Deploy: Neustart beider Server für den neuen Kernel (6.12.122), der seit dem Morgen als
+„Neustart nötig" anstand. Ablauf wie am 23.11. — je Server ein Zeitgeber mit Skript, das vorher sichert und bei
+fehlender Sicherung abbricht; die Zweitanlage startet erst neu, wenn die Produktivanlage wieder antwortet. Neu im
+Skript der Zweitanlage: Es prüft vor dem Neustart, dass jedes Container-Abbild, das ein Dienst beim Hochfahren
+braucht, wirklich da ist (Lehre vom 23.11.). Beide Skripte liefen vorher einmal als Probe ohne Neustart. Danach auf
+beiden: neuer Kernel, kein fehlgeschlagener Dienst, dieselben Dienste und Container wie vorher, Platten ohne Fehler.
+
+**Deploy (17.12.2026, 22:46, `9c07173`, kein Cache-Wechsel).** Suite auf der Kopie von 20:59: 308/308; alle 21
+Prod-Klon-Tests gelaufen, übersprungen nur die Vergleichstests mit altem Codestand. Sicherung
+`arbeitsdoku_backup_20261217-224523.adbk` (dreifach, gleiche Prüfsumme, Rückspielprobe: 12/13 Konten, 2030 Einträge,
+19 Notizen, 6 Profilbilder, Integrität ok). Rückkehrpunkt `vor-semver-deploy` (= `1a34c2c`). Danach: IPv4+IPv6 200,
+Cache 464, `npm audit --omit=dev` 0 auf VPS und Zweitanlage (beide 7.8.6), Wartungsstand leer, Protokoll ohne Fehler,
+Zweitanlage Probestart ok. Datenbank 62/62 Tabellen, keine einzige geänderte Zeile.
