@@ -5702,8 +5702,7 @@ Gegenprobe in einer zweiten Arbeitskopie des alten Stands, abwechselnd gemessen:
 wie mit 11.0.31; mit denselben Dateien 12 bis 13 s mit beiden. Erst der Vergleich „alter Stand, leerer Ordner“ gegen
 „neuer Stand, voller Ordner“ hatte nach einem Fehler des Fixes ausgesehen (1,8 gegen 13 s) — zwei Dinge zugleich
 geändert. Die Dateien liegen jetzt außerhalb des Projekts beiseite; danach alle drei Tests unverändert grün.
-**Offen:** Tests, die Dokumente hochladen, sollen hinter sich aufräumen, und der Einspiel-Test soll auf das Ergebnis
-warten statt eine feste Zeit.
+Beides behoben, siehe nächster Abschnitt.
 
 **Deploy (30.12.2026, 13:25, `6273414`, kein Cache-Wechsel).** Suite auf der Kopie von 10:59: 305/308, die drei Roten
 oben (danach einzeln 18/18, 39/39, 37/37); alle 21 Prod-Klon-Tests gelaufen, übersprungen nur die Vergleichstests mit
@@ -5713,3 +5712,27 @@ altem Codestand. Zwischen Kopie und Deploy kam auf Prod ein Zeiteintrag dazu, so
 Cache 464, `npm audit --omit=dev` 0 auf VPS und Zweitanlage (beide 11.0.31), Wartungsstand leer, Protokoll ohne Fehler,
 Zweitanlage Probestart ok. Datenbank 62/62 Tabellen, geändert nur `tool_checkouts` (25 → 24, die übliche Bereinigung
 beim Start).
+
+## Tests: Ablage im Projektordner bleibt sauber (30.12.2026)
+
+Folge aus dem Abschnitt davor. Gemessen bei leerer Ablage, Test für Test: Im Normalfall ließen genau zwei Tests
+Dokumente liegen — `doc-limits` (zwei je Lauf, 0,2 und 0,9 MB) und `rueckspielen-abbruch` (eins). Die übrigen
+Upload-Tests räumten schon auf; ein kleiner Rest der 556 Dateien stammte aus abgebrochenen Läufen.
+
+- **`doc-limits`** löscht seine Dokumente am Ende über die App (`DELETE /api/documents/:id`, die räumt die Datei
+  selbst weg) und prüft, dass in `storage/documents` nichts Neues liegt.
+- **`rueckspielen-abbruch`** wartet das Ende seines Servers ab, entfernt Dokument und Profilbilder, die vor dem Lauf
+  nicht da waren, und prüft es ebenso.
+- **`backup-einspielen-ui`** fragt nach dem Einspielen im Halbsekundentakt, ob der Kunde wieder da ist, höchstens
+  30 Sekunden — statt fest 2,5 Sekunden. Der Mitschnitt der Anfragen wird weiter vorher gelesen.
+- **`scripts/suite.sh`** zählt vor und nach jedem Test die Dateien in `storage/documents` und schreibt vor die
+  Schlusszeile „RESTE in storage/documents: test(+n)“. Ändert das Ergebnis nicht, zeigt aber sofort, wer liegen lässt.
+
+Gegenproben: Ohne das Löschen wird `doc-limits` rot und nennt beide Dateien. Mit 250 MB Ballast in der Ablage ist der
+alte Einspiel-Test rot, der neue grün. Mit absichtlich abgeschaltetem Einspielen wird der neue nach 30 Sekunden rot —
+er misst also weiter das Ziel, nicht bloß geduldiger dasselbe Grün. Die Meldung im Suite-Skript an einem Probelauf
+mit einem Test, der absichtlich eine Datei liegen lässt. Volle Suite danach: 308/308 (`6b4d671`), keine Reste-Zeile,
+Ablage leer. Die 253 MB sind gelöscht. An der App nichts geändert, kein Deploy.
+
+Bewusst nicht gemacht: den Ablageort per Umgebung umlenkbar machen. Gründlicher, aber App-Code und ein Deploy für
+ein reines Testproblem.
