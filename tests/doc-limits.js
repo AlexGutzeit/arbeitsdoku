@@ -8,6 +8,11 @@ const sharp = require('sharp');
 
 const UPLOADS = path.join(__dirname, '..', 'uploads'), LOGO_NAMEN = ['logo.png', 'logo.jpg', 'logo.jpeg'];
 const logoVorher = {}; for (const n of LOGO_NAMEN) logoVorher[n] = fs.existsSync(path.join(UPLOADS, n)) ? fs.readFileSync(path.join(UPLOADS, n)) : null;
+// Auch die Dokumente landen im Projektordner und überleben die Wegwerf-Datenbank. Bis 30.12.2026 blieben je Lauf
+// zwei liegen — über die Monate 253 MB, die jede Sicherheitskopie eines Testservers mitpackte.
+const ABLAGE = path.join(__dirname, '..', 'storage', 'documents');
+const ablage = () => fs.existsSync(ABLAGE) ? fs.readdirSync(ABLAGE) : [];
+const ablageVorher = new Set(ablage());
 
 const PORT = 3090;
 const DB = '/tmp/doc-limits-test.db';
@@ -71,11 +76,12 @@ const MB = 1024 * 1024;
   const srv = spawn('node', ['server.js'], { cwd: path.join(__dirname, '..'),
     env: { ...process.env, PORT: String(PORT), DB_PATH: DB, JWT_SECRET: 'test-secret-mindestens-32-zeichen-lang' },
     stdio: ['ignore', log, log] });
+  let token = null; const hochgeladen = [];
   try {
     for (let i=0;i<40;i++){ try{ const h=await reqJSON('GET','/health'); if(h.status===200) break; }catch(_){}; await sleep(150); }
     const pw = (fs.readFileSync('/tmp/doc-limits-srv.log','utf8').match(/admin\s+->\s+(\S+)/) || [])[1];
     const login = await reqJSON('POST','/api/auth/login', null, { username:'admin', password:pw });
-    const token = login.body && login.body.token;
+    token = login.body && login.body.token;
     ok('Admin-Login', !!token);
 
     // Default ohne Setzen: fileLimit = 5 MB
@@ -106,6 +112,7 @@ const MB = 1024 * 1024;
     const small = Buffer.alloc(Math.round(0.2*MB), 0x41);
     u = await upload(token, 'klein.txt', small);
     ok('Upload innerhalb Limit → 201', u.status===201 && u.body.document, JSON.stringify(u.body));
+    if (u.body && u.body.document) hochgeladen.push(u.body.document.id);
 
     // ===== Durchsetzung GESAMT-Speicherlimit (Ablage) =====
     // Belegt sind jetzt ~0,2 MB. Limit knapp setzen: Gesamt 1 MB, Pro-Datei 1 MB.
@@ -119,6 +126,7 @@ const MB = 1024 * 1024;
     await reqJSON('PUT','/api/documents/limits', token, { storageValue:'500', storageUnit:'MB', fileValue:'5', fileUnit:'MB' });
     let now = await upload(token, 'jetzt-ok.txt', Buffer.alloc(Math.round(0.9*MB), 0x43));
     ok('Nach Limit-Erhöhung: gleicher Upload → 201', now.status===201 && now.body.document, JSON.stringify(now.body));
+    if (now.body && now.body.document) hochgeladen.push(now.body.document.id);
 
     // ===== Branding-Limit (Logo/App-Icon), Admin-konfigurierbar =====
     // PUT setzt das Limit
@@ -148,6 +156,10 @@ const MB = 1024 * 1024;
     ok('Logo innerhalb Branding-Limit → 200', lu.status===200 && lu.body && lu.body.logo, JSON.stringify(lu.body));
 
   } finally {
+    // Über die App löschen, solange der Server läuft — sie räumt die Datei selbst weg.
+    for (const id of hochgeladen) { try { await reqJSON('DELETE', '/api/documents/' + id, token); } catch (_) {} }
+    const liegengeblieben = ablage().filter(f => !ablageVorher.has(f));
+    ok('Ablage im Projektordner: nichts liegen geblieben', liegengeblieben.length === 0, liegengeblieben.join(', '));
     srv.kill('SIGTERM');
     // Das Logo landet in uploads/ im Projektordner (einen anderen Ort kennt der Server nicht) — vorigen Stand zurück.
     for (const n of LOGO_NAMEN) { try { fs.unlinkSync(path.join(UPLOADS, n)); } catch (_) {} if (logoVorher[n]) fs.writeFileSync(path.join(UPLOADS, n), logoVorher[n]); }

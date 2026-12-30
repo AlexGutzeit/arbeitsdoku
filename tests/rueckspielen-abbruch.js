@@ -101,6 +101,10 @@ const kopien = () => (fs.existsSync(AUS) ? fs.readdirSync(AUS) : []).sort();
   const bereit = async () => { for (let i = 0; i < 200; i++) { try { if ((await req('GET', '/health')).status === 200) return; } catch (_) {} await sleep(150); } };
   let srv = starten();
   const aufraeumen = [];   // Rechte zurückdrehen, egal wie der Test endet
+  // Dokument und Profilbild landen im Projektordner und überleben die Wegwerf-Datenbank — am Ende wieder weg
+  // (bis 30.12.2026 blieb je Lauf ein Dokument liegen).
+  const inhalt = dir => fs.existsSync(dir) ? fs.readdirSync(dir).filter(e => e !== 'tmp') : [];
+  const dokVorher = new Set(inhalt(ORDNER.documents)), bilderVorher = new Set(inhalt(ORDNER.avatare));
   try {
     await bereit();
     let log = ''; for (let i = 0; i < 200; i++) { log = fs.readFileSync(LOG, 'utf8'); if (/max\s+->\s+\S+/.test(log)) break; await sleep(150); }
@@ -114,7 +118,6 @@ const kopien = () => (fs.existsSync(AUS) ? fs.readdirSync(AUS) : []).sort();
     const sharp = require('sharp');
     const bildA = await sharp({ create: { width: 200, height: 200, channels: 3, background: { r: 20, g: 120, b: 60 } } }).png().toBuffer();
     ok('Profilbild A hochgeladen', (await hochladen('/api/avatare', admin, 'bild', 'a.png', 'image/png', bildA)).status < 300);
-    const dokVorher = new Set(fs.readdirSync(ORDNER.documents));
     const dok = await hochladen('/api/documents/upload', admin, 'file', 'rueckspielen.txt', 'text/plain', Buffer.from('Stand A'));
     const dokDatei = fs.readdirSync(ORDNER.documents).find(f => !dokVorher.has(f));
     ok('Dokument A hochgeladen', dok.status < 300 && !!dokDatei, dok.status + ' ' + dokDatei);
@@ -238,6 +241,12 @@ const kopien = () => (fs.existsSync(AUS) ? fs.readdirSync(AUS) : []).sort();
   } finally {
     for (const f of aufraeumen.reverse()) { try { f(); } catch (_) {} }
     try { srv.kill(); } catch (_) {}
+    await new Promise(r => { srv.once('exit', r); setTimeout(r, 3000); });   // erst wenn der Server nichts mehr schreibt
+    for (const [dir, vorher] of [[ORDNER.documents, dokVorher], [ORDNER.avatare, bilderVorher]]) {
+      for (const e of inhalt(dir)) if (!vorher.has(e)) { try { fs.rmSync(path.join(dir, e), { recursive: true, force: true }); } catch (_) {} }
+    }
+    const liegengeblieben = inhalt(ORDNER.documents).filter(e => !dokVorher.has(e)).concat(inhalt(ORDNER.avatare).filter(e => !bilderVorher.has(e)));
+    ok('Ablagen im Projektordner: nichts liegen geblieben', liegengeblieben.length === 0, liegengeblieben.join(', '));
   }
   console.log(`\nZurückspielen mit Abbruch: ${pass} bestanden, ${fail} fehlgeschlagen`);
   if (fail) { console.log('Fehlgeschlagen:\n  - ' + fails.join('\n  - ')); process.exit(1); }

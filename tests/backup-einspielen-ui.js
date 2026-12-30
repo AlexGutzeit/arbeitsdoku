@@ -144,9 +144,15 @@ const KUNDE = 'Sonnenhof Zapfendorf GmbH';
     // ist dieser Test beim ersten Wurf gescheitert, und zwar ohne dass an der App etwas war.)
     await sleep(1300);
     const gesendet = await page.evaluate(() => window.__gesendet);
-    await sleep(2500);   // jetzt den Neustart abwarten
-    ok('der Kunde ist wieder da',
-      ((await req('GET', '/api/projects', admin)).body.projects || []).some(p => p.name === KUNDE));
+    // Auf das Ergebnis warten, nicht eine feste Zeit: Vor dem Einspielen legt der Server eine Sicherheitskopie
+    // an, und die packt alles, was im Projektordner in der Ablage liegt. Mit fest 2,5 s war der Test am 30.12.2026
+    // rot, obwohl das Einspielen klappte — es brauchte auf einem ausgelasteten Rechner nur 12 s.
+    let wiederDa = false;
+    for (let i = 0; i < 60 && !wiederDa; i++) {
+      await sleep(500);
+      try { wiederDa = ((await req('GET', '/api/projects', admin)).body.projects || []).some(p => p.name === KUNDE); } catch (_) {}
+    }
+    ok('der Kunde ist wieder da', wiederDa, 'nach 30 s immer noch nicht');
 
     console.log('\n── Und was ging dabei über die Leitung? ──');
     const restore = gesendet.filter(g => g.url.includes('/restore'));
