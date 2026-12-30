@@ -5677,3 +5677,39 @@ Prod-Klon-Tests gelaufen, übersprungen nur die Vergleichstests mit altem Codest
 19 Notizen, 6 Profilbilder, Integrität ok). Rückkehrpunkt `vor-semver-deploy` (= `1a34c2c`). Danach: IPv4+IPv6 200,
 Cache 464, `npm audit --omit=dev` 0 auf VPS und Zweitanlage (beide 7.8.6), Wartungsstand leer, Protokoll ohne Fehler,
 Zweitanlage Probestart ok. Datenbank 62/62 Tabellen, keine einzige geänderte Zeile.
+
+## Wartung: minimatch 11.0.31 (30.12.2026)
+
+Die Morgenkontrolle meldete „Wartung VPS: npm: 1 Lücke (1 mittel)": `minimatch` 11.0.0 – 11.0.24, GHSA-p9q2-3w37-w9wr
+(mittel, überlange Rechenzeit beim Übersetzen bestimmter Muster). Derselbe Weg wie am 31.10. und 02.12.: `archiver` 8 →
+`readdir-glob` 3 und unser `overrides`-Eintrag. Erreichbar war es wieder nicht — die Sicherung packt jede Datei einzeln
+(`archive.file`), `.glob()`/`.directory()` ruft niemand auf. Der Eintrag verlangt jetzt `^11.0.25`; im Lockfile ändern
+sich `minimatch` (11.0.31), `brace-expansion` und `@isaacs/nonrecursive-glob-match` (`6273414`).
+
+**Drei Rote in der Suite, keins vom Fix.** Der Rechner war während des Laufs stark ausgelastet (die Suite brauchte
+gut zwei Stunden statt 1¾). `kollegen-ui` und `verstoesse-uebersicht-ui` waren einzeln sofort grün. `backup-einspielen-ui`
+blieb einzeln rot („der Kunde ist wieder da“) — und das hatte eine Ursache, die seit dem 05.11. als „wackelt nur in der
+Suite, ungeklärt“ notiert war:
+
+- Vor dem Zurückspielen legt der Server eine Sicherheitskopie an, und die packt `storage/documents` der Anlage, auf der
+  er läuft. Ein Testserver läuft im Projektordner — also packt er, was dort liegt.
+- Dort lagen 556 Dateien, 253 MB, alle verwaist (die Entwicklungs-Datenbank kennt kein einziges Dokument): Reste von
+  Tests, die Dokumente hochladen und sie nicht wieder wegräumen. Der Ablageort ist fest (`routes/documents.js`), ein
+  Test kann ihn nicht umlenken.
+- Mit dem Ballast dauert die Sicherheitskopie unter Last 8 bis 10 Sekunden; der Test wartet fest knapp 4.
+
+Gegenprobe in einer zweiten Arbeitskopie des alten Stands, abwechselnd gemessen: ohne die Dateien 1,8 s mit 11.0.10
+wie mit 11.0.31; mit denselben Dateien 12 bis 13 s mit beiden. Erst der Vergleich „alter Stand, leerer Ordner“ gegen
+„neuer Stand, voller Ordner“ hatte nach einem Fehler des Fixes ausgesehen (1,8 gegen 13 s) — zwei Dinge zugleich
+geändert. Die Dateien liegen jetzt außerhalb des Projekts beiseite; danach alle drei Tests unverändert grün.
+**Offen:** Tests, die Dokumente hochladen, sollen hinter sich aufräumen, und der Einspiel-Test soll auf das Ergebnis
+warten statt eine feste Zeit.
+
+**Deploy (30.12.2026, 13:25, `6273414`, kein Cache-Wechsel).** Suite auf der Kopie von 10:59: 305/308, die drei Roten
+oben (danach einzeln 18/18, 39/39, 37/37); alle 21 Prod-Klon-Tests gelaufen, übersprungen nur die Vergleichstests mit
+altem Codestand. Zwischen Kopie und Deploy kam auf Prod ein Zeiteintrag dazu, sonst nichts. Sicherung
+`arbeitsdoku_backup_20261230-132423.adbk` (dreifach, gleiche Prüfsumme, Rückspielprobe: 12/13 Konten, 2050 Einträge,
+19 Notizen, 6 Profilbilder, Integrität ok). Rückkehrpunkt `vor-minimatch3-deploy` (= `9c07173`). Danach: IPv4+IPv6 200,
+Cache 464, `npm audit --omit=dev` 0 auf VPS und Zweitanlage (beide 11.0.31), Wartungsstand leer, Protokoll ohne Fehler,
+Zweitanlage Probestart ok. Datenbank 62/62 Tabellen, geändert nur `tool_checkouts` (25 → 24, die übliche Bereinigung
+beim Start).
